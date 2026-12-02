@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101827">
+  <title>NASIR 5 AGENT AI</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      background: #101827;
+      color: #ffffff;
+      font-family: Arial, sans-serif;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: auto;
+    }
+
+    h1 {
+      text-align: center;
+      color: #38bdf8;
+      font-size: 25px;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #94a3b8;
+      font-size: 13px;
+    }
+
+    .warning {
+      background: #422006;
+      color: #facc15;
+      padding: 12px;
+      text-align: center;
+      border-radius: 10px;
+      margin: 18px 0;
+      font-weight: bold;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .card {
+      background: #1e293b;
+      padding: 16px;
+      border-radius: 12px;
+      border: 1px solid #334155;
+      margin-bottom: 12px;
+    }
+
+    .card h3 {
+      margin-top: 0;
+      color: #38bdf8;
+      font-size: 15px;
+    }
+
+    .value {
+      font-size: 22px;
+      font-weight: bold;
+      margin: 8px 0;
+    }
+
+    .muted {
+      color: #94a3b8;
+      font-size: 12px;
+    }
+
+    .agent {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 12px 0;
+      border-bottom: 1px solid #334155;
+    }
+
+    .status {
+      color: #facc15;
+      font-size: 12px;
+    }
+
+    button {
+      width: 100%;
+      padding: 14px;
+      border: 0;
+      border-radius: 9px;
+      background: #0284c7;
+      color: white;
+      font-size: 15px;
+      font-weight: bold;
+      margin: 7px 0;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+    }
+
+    .secondary {
+      background: #334155;
+    }
+
+    #message {
+      color: #facc15;
+      text-align: center;
+      font-size: 13px;
+      margin: 12px 0;
+    }
+
+    .result {
+      background: #0f172a;
+      border: 1px solid #334155;
+      padding: 12px;
+      border-radius: 9px;
+      margin-top: 10px;
+      overflow-wrap: anywhere;
+    }
+
+    .green {
+      color: #4ade80;
+    }
+
+    .red {
+      color: #f87171;
+    }
+
+    @media (max-width: 500px) {
+      .grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body>
+<div class="container">
+
+  <h1>NASIR 5 AGENT AI</h1>
+  <p class="subtitle">Solana Paper Trading System</p>
+
+  <div class="warning">
+    DEMO ONLY - NO REAL MONEY
+    <br>
+    Rule-based simulator. No wallet connection or real trades.
+  </div>
+
+  <div class="grid">
+
+    <div class="card">
+      <h3>Virtual Wallet</h3>
+      <div class="value" id="equity">$100.00</div>
+      <div class="muted">Demo account value</div>
+    </div>
+
+    <div class="card">
+      <h3>Available Cash</h3>
+      <div class="value" id="cash">$100.00</div>
+      <div class="muted">Paper balance</div>
+    </div>
+
+    <div class="card">
+      <h3>Realized P/L</h3>
+      <div class="value" id="realized">$0.00</div>
+      <div class="muted">Closed paper trades</div>
+    </div>
+
+    <div class="card">
+      <h3>Open Positions</h3>
+      <div class="value" id="positions">0</div>
+      <div class="muted">Demo positions</div>
+    </div>
+
+  </div>
+
+  <div class="card">
+    <h3>Five AI Agents</h3>
+
+    <div class="agent">
+      <span>1. Scanner Agent</span>
+      <span class="status" id="scannerStatus">Waiting</span>
+    </div>
+
+    <div class="agent">
+      <span>2. Safety Agent</span>
+      <span class="status">Verification required</span>
+    </div>
+
+    <div class="agent">
+      <span>3. Analysis Agent</span>
+      <span class="status">Waiting</span>
+    </div>
+
+    <div class="agent">
+      <span>4. Trading Agent</span>
+      <span class="status">Paper mode only</span>
+    </div>
+
+    <div class="agent">
+      <span>5. Risk Manager</span>
+      <span class="status green">Active - Blocking unsafe trades</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Safety Rules</h3>
+    <p>Minimum Liquidity: $50,000</p>
+    <p>Minimum 24h Volume: $50,000</p>
+    <p>Minimum Pair Age: 1 Day</p>
+    <p>24h Change: -20% to +100%</p>
+    <p>Maximum Open Positions: 5</p>
+    <p>Demo Trade Size: $5</p>
+    <p>Real Trading: <span class="red">DISABLED</span></p>
+  </div>
+
+  <div class="card">
+    <h3>Control Panel</h3>
+
+    <button id="scanButton" onclick="scanTokens()">
+      SCAN SOLANA TOKENS
+    </button>
+
+    <button class="secondary" onclick="loadWallet()">
+      REFRESH WALLET
+    </button>
+
+    <p id="message">Connecting to demo server...</p>
+  </div>
+
+  <div class="card">
+    <h3>Scanner Results</h3>
+    <div id="results" class="muted">
+      No scan performed yet.
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Open Paper Positions</h3>
+    <div id="positionList" class="muted">
+      No open positions.
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const money = value =>
+    "$" + Number(value || 0).toFixed(2);
+
+  async function loadWallet() {
+    const message = document.getElementById("message");
+
+    try {
+      const response = await fetch("/api/wallet");
+      if (!response.ok) throw new Error("Wallet request failed");
+
+      const data = await response.json();
+
+      document.getElementById("equity").textContent =
+        money(data.totalEquity ?? data.cash ?? 100);
+
+      document.getElementById("cash").textContent =
+        money(data.cash ?? 100);
+
+      document.getElementById("realized").textContent =
+        money(data.realizedPL ?? 0);
+
+      const positions = data.positions || [];
+
+      document.getElementById("positions").textContent =
+        positions.length;
+
+      document.getElementById("positionList").innerHTML =
+        positions.length
+          ? positions.map(position => `
+              <div class="result">
+                <strong>${escapeHTML(position.symbol || position.address || "Token")}</strong>
+                <p>Entry: ${money(position.entryPrice)}</p>
+                <p>Amount: ${money(position.amountUsd)}</p>
+              </div>
+            `).join("")
+          : "No open positions.";
+
+      message.textContent = "Demo wallet updated.";
+    } catch (error) {
+      message.textContent =
+        "Server connection failed. Please check the server.";
+    }
+  }
+
+  async function scanTokens() {
+    const button = document.getElementById("scanButton");
+    const message = document.getElementById("message");
+    const resultsBox = document.getElementById("results");
+
+    button.disabled = true;
+    button.textContent = "SCANNING...";
+    message.textContent = "Scanning Solana token profiles...";
+
+    try {
+      const response = await fetch("/api/scan", {
+        method: "POST"
+      });
+
+      if (!response.ok) throw new Error("Scan request failed");
+
+      const data = await response.json();
+
+      resultsBox.innerHTML = `
+        <p>Scanned: ${Number(data.scanCount || 0)}</p>
+        <p>Processed: ${Number(data.processedCount || 0)}</p>
+        <p>Paper Trades Opened: ${Number(data.openedTrades || 0)}</p>
+        <p>Blocked: ${Number(data.blockedTrades || 0)}</p>
+      `;
+
+      (data.results || []).forEach(item => {
+        const div = document.createElement("div");
+        div.className = "result";
+
+        const title = document.createElement("strong");
+        title.textContent = item.token || "Unknown token";
+
+        const decision = document.createElement("p");
+        decision.textContent = "Decision: " + (item.decision || "Unknown");
+
+        const safety = document.createElement("p");
+        safety.textContent =
+          "Safety: " + (item.safety?.status || "Unknown");
+
+        div.append(title, decision, safety);
+        resultsBox.appendChild(div);
+      });
+
+      message.textContent =
+        "Scan completed. Safety checks still block unverified trades.";
+
+      await loadWallet();
+
+    } catch (error) {
+      message.textContent =
+        "Scan failed. Check the server and try again.";
+    } finally {
+      button.disabled = false;
+      button.textContent = "SCAN SOLANA TOKENS";
+    }
+  }
+
+  function escapeHTML(value) {
+    return String(value).replace(/[&<>"']/g, character => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    })[character]);
+  }
+
+  loadWallet();
+</script>
+
+</body>
+</html>
