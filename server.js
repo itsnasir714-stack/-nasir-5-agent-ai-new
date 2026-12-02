@@ -1,124 +1,87 @@
+import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
+import { createDemoWallet, runAgentPipeline } from "./src/agent-runner.js";
 
-import http from "node:http";
-import {
-  createDemoWallet,
-  runAgentPipeline
-} from "./src/agent-runner.js";
-
-const PORT = Number(process.env.PORT) || 3000;
+const PORT = Number(process.env.PORT || 3000);
+const dashboardPath = new URL("./public/index.html", import.meta.url);
 
 const wallet = createDemoWallet();
 
-let scanRunning = false;
-
-function sendJSON(res, statusCode, data) {
-  res.writeHead(statusCode, {
+function sendJSON(res, status, data) {
+  res.writeHead(status, {
     "Content-Type": "application/json; charset=utf-8",
     "Cache-Control": "no-store"
   });
-
-  res.end(JSON.stringify(data, null, 2));
+  res.end(JSON.stringify(data));
 }
 
 function getWalletSummary() {
-  const openPL = wallet.positions.reduce(
-    (total, position) => {
-      const currentPrice = Number(position.currentPrice);
-
-      if (!Number.isFinite(currentPrice)) {
-        return total;
-      }
-
-      return total +
-        (currentPrice - position.entryPrice) *
-        position.quantity;
-    },
+  const invested = wallet.positions.reduce(
+    (total, position) =>
+      total + Number(position.amountUsd || 0),
     0
   );
 
   return {
     cash: wallet.cash,
     realizedPL: wallet.realizedPL,
-    openPositions: wallet.positions.length,
-    openPL,
-    totalEquity: wallet.cash +
-      wallet.positions.reduce(
-        (total, position) => total + position.investedUsd,
-        0
-      ) + openPL,
+    positions: wallet.positions,
+    totalEquity: wallet.cash + invested,
     mode: "PAPER_ONLY",
     realTrading: false
   };
 }
 
-const server = http.createServer(async (req, res) => {
-  try {
-    const url = new URL(
-      req.url,
-      `http://${req.headers.host || "localhost"}`
-    );
+const server = createServer(async (req, res) => {
+  const pathname = new URL(
+    req.url,
+    `http://${req.headers.host || "localhost"}`
+  ).pathname;
 
-    if (req.method === "GET" && url.pathname === "/") {
-      return sendJSON(res, 200, {
-        name: "NASIR 5 AGENT AI",
-        status: "ONLINE",
-        mode: "PAPER_ONLY",
-        realTrading: false,
-        agents: [
-          "Scanner Agent",
-          "Safety Agent",
-          "Analysis Agent",
-          "Trading Agent",
-          "Risk Manager"
-        ],
-        endpoints: [
-          "GET /api/status",
-          "GET /api/wallet",
-          "POST /api/scan"
-        ]
+  try {
+    if (req.method === "GET" && pathname === "/") {
+      const html = await readFile(dashboardPath);
+
+      res.writeHead(200, {
+        "Content-Type": "text/html; charset=utf-8",
+        "Cache-Control": "no-store"
       });
+
+      return res.end(html);
     }
 
-    if (req.method === "GET" && url.pathname === "/api/status") {
+    if (req.method === "GET" && pathname === "/api/status") {
       return sendJSON(res, 200, {
-        status: scanRunning ? "SCANNING" : "READY",
+        status: "ONLINE",
+        project: "NASIR 5 AGENT AI",
         mode: "PAPER_ONLY",
         realTrading: false
       });
     }
 
-    if (req.method === "GET" && url.pathname === "/api/wallet") {
+    if (req.method === "GET" && pathname === "/api/wallet") {
       return sendJSON(res, 200, getWalletSummary());
     }
 
-    if (req.method === "POST" && url.pathname === "/api/scan") {
-      if (scanRunning) {
-        return sendJSON(res, 409, {
-          error: "A scan is already running"
-        });
-      }
+    if (req.method === "POST" && pathname === "/api/scan") {
+      const result = await runAgentPipeline(wallet);
 
-      scanRunning = true;
-
-      try {
-        const result = await runAgentPipeline(wallet);
-
-        return sendJSON(res, 200, result);
-      } finally {
-        scanRunning = false;
-      }
+      return sendJSON(res, 200, {
+        ...result,
+        wallet: getWalletSummary()
+      });
     }
 
     return sendJSON(res, 404, {
       error: "Route not found"
     });
+
   } catch (error) {
-    console.error("Server error:", error.message);
+    console.error("Server error:", error);
 
     return sendJSON(res, 500, {
-      error: "Internal server error",
-      mode: "PAPER_ONLY",
-      realTrading: false
+      error: "Server error",
+      message: error.message
     });
   }
 });
@@ -126,5 +89,4 @@ const server = http.createServer(async (req, res) => {
 server.listen(PORT, "0.0.0.0", () => {
   console.log(`NASIR 5 AGENT AI running on port ${PORT}`);
   console.log("Mode: PAPER ONLY");
-  console.log("Real trading: DISABLED");
 });
